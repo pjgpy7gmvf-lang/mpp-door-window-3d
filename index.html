@@ -86,7 +86,7 @@ select:disabled{opacity:.5;cursor:not-allowed}
 .cmp td button{padding:0;text-decoration:underline;text-underline-offset:4px;font-family:var(--head);text-align:start}
 .cmp :focus-visible{outline-color:currentColor}
 #contact{padding:40px 0 48px}#contact>div{max-width:1240px;margin:auto;padding:0 20px}#contact h2{font-size:28px;margin-bottom:6px}#contact ul{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:8px 32px}#contact a{color:var(--accent)}
-.cmp h2+p{max-width:72ch}#screen-guide{margin-top:52px}
+.cmp h2+p{max-width:72ch}#screen-guide,#glass-guide{margin-top:52px}
 .mesh{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:20px}
 .mesh h3{font-size:22px;margin:12px 0 4px}.mesh svg{display:block;width:100%;height:130px;background:#c3d5ee}
 .mesh dl{margin:8px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px}.mesh dt{font-weight:600}.mesh dd{margin:0}
@@ -126,7 +126,7 @@ nav>a{padding:6px 16px 0}
     <div id="msg">กำลังโหลดโมเดล 3 มิติ</div>
     <svg id="wires" aria-hidden="true"></svg>
     <div id="tags"></div>
-    <div class="views"><button id="top" aria-pressed="false">มุมบน</button><button id="back" aria-pressed="false">ดูด้านหลัง</button><button id="reset">คืนมุมมอง</button></div>
+    <div class="views"><button id="near" aria-pressed="false" hidden>ดูใกล้</button><button id="top" aria-pressed="false">มุมบน</button><button id="back" aria-pressed="false">ดูด้านหลัง</button><button id="reset">คืนมุมมอง</button></div>
     <p id="step"></p>
   </div>
   <div class="bar">
@@ -142,6 +142,8 @@ nav>a{padding:6px 16px 0}
       <div><div id="colors" role="group" aria-label="สี"></div><span id="colorname"></span></div>
       <div><label for="screen">มุ้ง</label><select id="screen"></select><button id="sopen" aria-pressed="false">เปิดมุ้ง</button></div>
       <div><label for="div">ซอยลูกฟัก</label><select id="div"></select></div>
+      <div><label for="glass">กระจก</label><select id="glass"></select></div>
+      <div id="sysbox"><label for="sys">ระบบเปิด</label><select id="sys"></select></div>
       <span id="matnote"></span>
     </div>
   </div>
@@ -154,6 +156,9 @@ nav>a{padding:6px 16px 0}
   <h2 id="screen-guide">เลือกมุ้งแบบไหน</h2>
   <p>ลายตาข่ายในภาพขยายให้เห็นความต่าง ตาจริงถี่กว่านี้ ความแข็งแรงของมุ้งนิรภัยขึ้นกับเกรดสแตนเลส ขนาดลวด และวิธียึดกรอบของแต่ละผู้ผลิต</p>
   <div class="mesh" id="meshes"></div>
+  <h2 id="glass-guide">เลือกกระจกแบบไหน</h2>
+  <p>เลือกสองเรื่องแยกกัน คือสีของกระจก และความแข็งแรง ประตู บานใหญ่ และช่องใกล้พื้นควรใช้กระจกนิรภัย เช่น เทมเปอร์</p>
+  <div class="mesh" id="glasses"></div>
 </div></section>
 <footer id="contact" hidden><div><h2 id="cname"></h2><p>สอบถามแบบและขนาดที่เหมาะกับหน้างานของคุณ</p><ul id="clist"></ul></div></footer>
 
@@ -192,24 +197,40 @@ mid:['คานกลาง','คานเดียวแบ่งบนล่�
 rows:['ซอยแนวนอน','แบ่งเป็นช่องเตี้ยเรียงขึ้นไป ดูโปร่งและทันสมัย'],
 grid:['ซอยตาราง','แบ่งทั้งแนวตั้งและแนวนอน ได้แบบบ้านโคโลเนียลหรือลอฟต์ รอยต่อและจุดทำความสะอาดมากขึ้น'],
 half:['ล่างทึบ บนกระจก','ลูกฟักทึบช่วงล่างบังสายตาและทนการกระแทก ช่วงบนยังรับแสง']};
+// กระจก: [ชื่อ, สี, ความทึบ, เทมเปอร์]
+const GLASSES={clear:['ใส','#cfe6ee',.32,0],tea:['ชา','#5c4030',.42,0],tclear:['เทมเปอร์ใส','#cfe6ee',.32,1],ttea:['เทมเปอร์ชา','#5c4030',.42,1]};
+const GLASSINFO=[['กระจกใส','เห็นวิวชัด แสงเข้าเต็มที่','ห้องสว่าง สีไม่เพี้ยน','ความร้อนและแสงจ้าเข้าได้มาก คนนอกมองเห็นข้างใน','หน้าร้าน ระเบียงที่มีร่มเงา'],
+['กระจกชา','ผสมสีน้ำตาลในเนื้อกระจก','ลดแสงจ้า พรางสายตาในเวลากลางวัน','ห้องมืดลง กลางคืนเปิดไฟแล้วคนนอกยังมองเห็น','ห้องที่โดนแดด ห้องติดถนน'],
+['กระจกธรรมดา','ไม่ผ่านการอบ แตกเป็นแผ่นแหลมใหญ่','ราคาต่ำกว่า ตัดแต่งหน้างานได้','เศษคมอันตราย ไม่เหมาะกับประตูหรือบานใหญ่','หน้าต่างบานเล็กที่อยู่สูงจากพื้น'],
+['กระจกเทมเปอร์','อบร้อนแล้วเป่าเย็นเร็ว แตกเป็นเม็ดเล็ก','ทนแรงกระแทกกว่ากระจกธรรมดาหลายเท่า เศษแหลมคมน้อยกว่า','ตัดหรือเจาะหลังอบไม่ได้ ต้องวัดขนาดให้แม่นก่อนสั่ง ขอบและมุมกระแทกแล้วแตกได้ทั้งแผ่น','ประตู บานเลื่อน บานใหญ่ ช่องใกล้พื้น']];
+// ระบบเปิด: at = จังหวะก่อนบานเริ่มขยับ, go = จุดบนแถบที่บานเริ่มขยับ, end = จุดที่บานเปิดสุด
+const SYSTEMS={hand:{name:'เปิดด้วยมือ'},
+auto:{name:'ออโต้ เซ็นเซอร์',go:.22,end:.8,at:[[0,'คนเดินเข้าเขตตรวจจับ (พื้นสีน้ำเงิน)'],[.1,'เซ็นเซอร์เห็นการเคลื่อนไหว สั่งมอเตอร์'],[.22,'มอเตอร์หมุนสายพาน พาบานเลื่อนเปิดเอง'],[.8,'บานเปิดค้างให้เดินผ่าน เมื่อไม่มีคนในเขตจะปิดเอง']],
+ parts:{motor:['ชุดมอเตอร์และกล่องควบคุม','หมุนสายพาน เร่งและผ่อนความเร็วให้บานหยุดนุ่ม (ฝาแสดงแบบโปร่ง)'],belt:['สายพานและขาพาบาน','ดึงบานให้เลื่อนไปกลับตามมอเตอร์'],sensor:['เซ็นเซอร์ตรวจจับคน','มองลงมาที่พื้นหน้าประตู งานจริงติดทั้งสองด้าน'],beam:['ลำแสงกันหนีบ','ถ้ามีคนหรือของขวางแนวบาน ประตูจะไม่ปิด']},
+ about:['ไม่ต้องใช้มือ เหมาะกับร้านค้า คลินิก สำนักงาน และคนถือของ','ประตูเปิดปิดเอง ช่วยลดการเปิดทิ้งไว้จนแอร์รั่ว','ต้องเดินไฟไปเหนือช่อง และดูแลมอเตอร์กับสายพานตามรอบ','ควรมีลำแสงกันหนีบ และเปิดด้วยมือหรือไฟสำรองได้เมื่อไฟดับ'],
+ note:'เขตตรวจจับ เวลาหน่วง และน้ำหนักบานที่รับได้ขึ้นกับรุ่นของชุดมอเตอร์'},
+finger:{name:'มือจับสแกนนิ้ว',go:.2,end:1,at:[[0,'วางนิ้วบนจุดสแกน'],[.06,'เครื่องเทียบลายนิ้วมือที่บันทึกไว้'],[.12,'ไฟเขียว ล็อกปลดแล้ว']],
+ parts:{pad:['แผงนอกและแป้นรหัส','ใช้รหัสแทนได้เมื่อนิ้วเปียกหรือสแกนไม่ติด'],scan:['จุดสแกนนิ้ว','อ่านลายนิ้วมือ ไฟน้ำเงินคือกำลังอ่าน ไฟเขียวคือผ่าน'],batt:['แผงในและกล่องแบตเตอรี่','จ่ายไฟให้ชุดล็อก และเปิดจากด้านในได้โดยไม่ต้องสแกน']},
+ about:['ไม่ต้องพกกุญแจ เพิ่มหรือลบคนที่เข้าได้เอง','ใช้แบตเตอรี่ ต้องเปลี่ยนเมื่อเครื่องเตือนแบตอ่อน','ควรเลือกรุ่นที่มีกุญแจสำรองหรือจุดต่อไฟฉุกเฉิน และเปิดจากด้านในได้เสมอ','กรอบอลูมิเนียมแคบต้องใช้รุ่นตัวเรียว ควรเช็กความกว้างกรอบและความหนาบานก่อนซื้อ'],
+ note:'วิธีปลดล็อก จำนวนลายนิ้วมือ และการกันน้ำต่างกันตามรุ่น'}};
 const FRAME=['วงกบ','กรอบที่ยึดกับผนัง รับน้ำหนักบานทั้งหมด'], GLASS=['กระจก','ให้แสงผ่าน กันลมและฝน'];
 const TYPES=[
-{id:'door-single',sc:'hinge',eu:['mlock'],kind:'ประตู',name:'บานเปิดเดี่ยว',W:.9,H:2.05,front:'ใน',pct:100,reach:'ประมาณ 0.8 ม.',fit:'ห้องนอน ห้องน้ำ ประตูทางเข้า',
+{id:'door-single',sys:['finger'],sc:'hinge',eu:['mlock'],kind:'ประตู',name:'บานเปิดเดี่ยว',W:.9,H:2.05,front:'ใน',pct:100,reach:'ประมาณ 0.8 ม.',fit:'ห้องนอน ห้องน้ำ ประตูทางเข้า',
  how:'บานยึดกับวงกบด้วยบานพับด้านเดียว หมุนรอบแกนตั้งเหมือนเปิดหน้าหนังสือ',
  pro:['ปิดสนิท กันเสียงได้ดี','โครงสร้างง่าย ซ่อมง่าย'],con:['ต้องเว้นพื้นที่หน้าบานให้หมุน','ลมแรงอาจกระแทกบาน'],
  at:[[0,'กดมือจับ ลิ้นล็อกหดเข้าในบาน'],[.14,'บานหมุนรอบบานพับ'],[.96,'เปิดสุดประมาณ 90 องศา']],
  parts:{frame:FRAME,leaf:['กรอบบาน','โครงของบาน รับแรงจากบานพับและมือจับ'],panel:['ลูกฟัก','แผ่นปิดช่องกลางบาน'],hinge:['บานพับ','แกนหมุน ถ่ายน้ำหนักบานลงวงกบ'],handle:['มือจับ','กดเพื่อดึงลิ้นล็อก'],latch:['ลิ้นล็อก','สอดเข้าวงกบ ไม่ให้บานเปิดเอง']}},
-{id:'door-double',sc:'pair',eu:['gasket','mlock'],kind:'ประตู',name:'บานเปิดคู่',W:1.6,H:2.05,front:'ใน',pct:100,reach:'ประมาณ 0.75 ม.',fit:'ประตูหน้าบ้าน ห้องประชุม ทางขนของ',
+{id:'door-double',sys:['finger'],sc:'pair',eu:['gasket','mlock'],kind:'ประตู',name:'บานเปิดคู่',W:1.6,H:2.05,front:'ใน',pct:100,reach:'ประมาณ 0.75 ม.',fit:'ประตูหน้าบ้าน ห้องประชุม ทางขนของ',
  how:'มีบานหลักที่ใช้ทุกวัน กับบานรองที่ยึดไว้ด้วยกลอนฝัง ปลดกลอนเมื่อต้องการช่องกว้าง',
  pro:['ได้ช่องกว้างโดยบานไม่ใหญ่เกินไป','เปิดใช้บานเดียวได้'],con:['กลางบานเป็นจุดที่ลมและน้ำเข้าง่าย','ต้องเว้นพื้นที่หน้าบานทั้งสองข้าง'],
  at:[[0,'กดมือจับที่บานหลัก'],[.08,'บานหลักเปิดก่อน'],[.48,'ปลดกลอนฝังบนและล่างของบานรอง'],[.58,'บานรองเปิดตาม ได้ช่องเต็มความกว้าง']],
  parts:{frame:FRAME,leaf:['กรอบบาน','โครงยึดกระจกและอุปกรณ์'],glass:GLASS,hinge:['บานพับ','แกนหมุนของแต่ละบาน'],handle:['มือจับ','เปิดบานหลัก'],bolt:['กลอนฝัง','ยึดบานรองกับวงกบบนและพื้น']}},
-{id:'door-sliding',sc:'slide',eu:['gasket','mlock'],kind:'ประตู',name:'บานเลื่อน',W:2,H:2.05,front:'ใน',pct:50,reach:'ไม่ยื่น',fit:'ระเบียง ห้องแคบ ห้องที่ต้องการวิวกว้าง',
+{id:'door-sliding',sys:['auto','finger'],sc:'slide',eu:['gasket','mlock'],kind:'ประตู',name:'บานเลื่อน',W:2,H:2.05,front:'ใน',pct:50,reach:'ไม่ยื่น',fit:'ระเบียง ห้องแคบ ห้องที่ต้องการวิวกว้าง',
  how:'บานวางบนล้อที่วิ่งในรางล่าง รางบนช่วยประคองไม่ให้บานล้ม',
  pro:['ไม่กินพื้นที่หน้าบาน','ใช้กระจกบานใหญ่ได้'],con:['เปิดได้ครึ่งช่อง','รางสะสมฝุ่น ต้องทำความสะอาด'],
  at:[[0,'ปลดล็อก แล้วดันบานไปด้านข้าง'],[.08,'ล้อหมุนไปตามราง น้ำหนักบานลงที่รางล่าง'],[.94,'บานซ้อนกัน เปิดได้ครึ่งช่อง']],
  parts:{frame:FRAME,leaf:['บานเลื่อน','บานที่เคลื่อนที่'],fixed:['บานติดตาย','บานที่อยู่กับที่ บานเลื่อนมาซ้อน'],glass:GLASS,track:['ราง','บังคับให้ล้อวิ่งตรง'],roller:['ล้อเลื่อน','รับน้ำหนักบาน ช่วยให้เลื่อนเบา'],handle:['มือจับฝัง','จับเลื่อนโดยไม่ชนบานที่ซ้อน']}},
-{id:'door-hanging',scno:'บานรางแขวนมักใช้ภายในบ้าน จึงไม่นิยมติดมุ้ง',kind:'ประตู',name:'บานเลื่อนรางแขวน',W:.95,H:2.05,wall:2.6,front:'หน้า',rear:'หลัง',pct:100,reach:'ไม่ยื่น แต่ต้องมีผนังข้างช่องกว้างเท่าบาน',fit:'ห้องนอน ห้องแต่งตัว ห้องทำงาน จุดที่ไม่อยากมีรางพื้น',
+{id:'door-hanging',sys:['auto'],scno:'บานรางแขวนมักใช้ภายในบ้าน จึงไม่นิยมติดมุ้ง',kind:'ประตู',name:'บานเลื่อนรางแขวน',W:.95,H:2.05,wall:2.6,front:'หน้า',rear:'หลัง',pct:100,reach:'ไม่ยื่น แต่ต้องมีผนังข้างช่องกว้างเท่าบาน',fit:'ห้องนอน ห้องแต่งตัว ห้องทำงาน จุดที่ไม่อยากมีรางพื้น',
  how:'น้ำหนักบานทั้งหมดแขวนอยู่กับล้อบนรางเหนือช่อง พื้นมีเพียงตัวประคองเล็กๆ ไม่ให้บานแกว่ง',
  pro:['ไม่มีรางพื้น ไม่สะดุดและไม่สะสมฝุ่น','เปิดได้เต็มช่อง ไม่กินพื้นที่หน้าบาน'],con:['ผนังเหนือช่องต้องแข็งแรงพอรับน้ำหนักบาน','มีช่องรอบบาน กันเสียงและแอร์รั่วได้น้อย'],
  at:[[0,'จับมือจับ แล้วดันบานไปด้านข้าง'],[.08,'ล้อแขวนกลิ้งบนราง น้ำหนักบานลงที่ผนังเหนือช่อง'],[.94,'บานชนตัวหยุด แนบผนังข้างช่อง']],
@@ -280,12 +301,21 @@ const WEAVE={wire:[14,2,'#e9eef0'],fiber:[12,3.4,'#3a4043'],safe:[20,7.5,'#1b1e2
 $('meshes').innerHTML=Object.entries(SCREENS).map(([k,x])=>{const[p,w,c]=WEAVE[k];return`<div><svg aria-hidden="true"><pattern id="w-${k}" width="${p}" height="${p}" patternUnits="userSpaceOnUse"><path d="M0 ${p/2}H${p}M${p/2} 0V${p}" stroke="${c}" stroke-width="${w}"/></pattern><rect width="100%" height="100%" fill="url(#w-${k})"/>${k==='pleat'?'<pattern id="fold" width="44" height="130" patternUnits="userSpaceOnUse"><path d="M0 0H22V130H0z" fill="#0d2b27" opacity=".45"/></pattern><rect width="100%" height="100%" fill="url(#fold)"/>':''}</svg>
  <h3>${x.name}</h3><p>${x.of}</p><dl><dt>จุดเด่น</dt><dd>${x.pro}</dd><dt>ข้อจำกัด</dt><dd>${x.con}</dd><dt>เหมาะกับ</dt><dd>${x.fit}</dd></dl></div>`}).join('');
 
+const rnd=(q=>()=>(q=q*16807%2147483647)/2147483647)(23);
+const crack=k=>{let d='';if(k===2)for(let i=0;i<11;i++){const a=i*.571+rnd()*.3;d+=`M150 62L${150+cos(a)*(90+rnd()*20)} ${62+sin(a)*(40+rnd()*12)}L${150+cos(a+.1)*420} ${62+sin(a+.1)*420}`}
+  if(k===3)for(let y=-6;y<136;y+=11)for(let x=-6;x<620;x+=12){const j=()=>rnd()*6-3;d+=`M${x+j()} ${y+j()}l${12+j()} ${j()}M${x+j()} ${y+j()}l${j()} ${11+j()}`}return d};
+$('glasses').innerHTML=GLASSINFO.map((g,k)=>`<div><svg aria-hidden="true">${k<2?`<path d="M0 95L90 40l70 45 60-30 90 50 330-60V130H0z" fill="#4f7f52"/><circle cx="235" cy="32" r="13" fill="#ffd35c"/>`:''}<rect width="100%" height="100%" fill="${k===1?'#6b3f1f':'#e9f5fa'}" opacity="${k===1?.6:k?.75:.12}"/><path d="${crack(k)}" fill="none" stroke="#3c5570" stroke-width="${k===3?.9:1.6}"/></svg>
+ <h3>${g[0]}</h3><p>${g[1]}</p><dl><dt>จุดเด่น</dt><dd>${g[2]}</dd><dt>ข้อจำกัด</dt><dd>${g[3]}</dd><dt>เหมาะกับ</dt><dd>${g[4]}</dd></dl></div>`).join('');
+
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let cur=TYPES[0], mat='alu', series='euro', screen='fiber', div='none', scOn=false, sc=0, back=false, sel={alu:'sahara',wood:'teak',upvc:'white'}, t=0, playing=false, dir=1, hold=0, exOn=false, ex=0, names=false, picked=null, topView=false;
+let cur=TYPES[0], mat='alu', series='euro', screen='fiber', div='none', glass='clear', sys='hand', near=false, scOn=false, sc=0, back=false, sel={alu:'sahara',wood:'teak',upvc:'white'}, t=0, playing=false, dir=1, hold=0, exOn=false, ex=0, names=false, picked=null, topView=false;
 let view=null;  // ส่วน 3 มิติ ใส่ค่าหลังโหลด Three.js สำเร็จ
 
 const isEuro=()=>useMat()==='alu'&&series==='euro'&&!!cur.eu;
-const partsOf=()=>({...cur.parts,...(isEuro()?Object.fromEntries(cur.eu.map(k=>[k,EURO[k]])):{}),...divParts(),...scrParts()});
+const useSys=()=>cur.sys?.includes(sys)?sys:'hand';
+const partsOf=()=>{const o=allParts();if(o.glass)o.glass=[o.glass[0],`${o.glass[1]} ตอนนี้เป็นกระจก${GLASSES[glass][0]}`];return o};
+const allParts=()=>({...cur.parts,...(isEuro()?Object.fromEntries(cur.eu.map(k=>[k,EURO[k]])):{}),...divParts(),...(SYSTEMS[useSys()].parts||{}),...scrParts()});
+const steps=()=>{const S=SYSTEMS[useSys()];if(!S.at)return cur.at;return useSys()==='auto'?S.at:[...S.at,...cur.at.map(([a,x])=>[S.go+a*(S.end-S.go),x])]};
 function divParts(){const d=useDiv();return d==='none'?{}:{bar:['คานซอย','แบ่งบานเป็นช่องย่อย และรับขอบกระจกหรือลูกฟักแต่ละช่อง'],...(d==='half'?{panel:['ลูกฟักทึบ','แผ่นปิดช่องล่าง บังสายตาและทนการกระแทก'],glass:GLASS}:{})}}
 const useDiv=()=>cur.nodiv||div==='half'&&cur.kind!=='ประตู'?'none':div;
 const useScr=()=>!cur.sc||screen==='none'?'none':cur.sc==='pleat'?'pleat':screen; // screen เก็บชนิดตาข่ายที่เลือกไว้ใช้กับบานอื่น
@@ -296,7 +326,7 @@ function scrParts(){const k=useScr();if(k==='none')return{};const safe=k==='safe
     ...(safe&&cur.sc!=='fix'?{slock:['ล็อกมุ้งนิรภัย','ล็อกกรอบมุ้งกับวงกบ ควรปลดจากด้านในได้เสมอ']}:{})}}
 const press=(b,v)=>b.setAttribute('aria-pressed',v);
 function setT(v){t=Math.min(1,Math.max(0,v));$('t').value=t*1000;
-  const s=cur.at.filter(a=>t>=a[0]-1e-6).pop()[1];if($('step').textContent!==s)$('step').textContent=s;
+  const s=steps().filter(a=>t>=a[0]-1e-6).pop()[1];if($('step').textContent!==s)$('step').textContent=s;
   $('t').setAttribute('aria-valuetext',Math.round(t*100)+'% '+s);view?.dirty()}
 function setPlay(v){playing=v;hold=0;$('play').textContent=v?'หยุด':'เล่น';if(v){if(t>=1)dir=-1;if(t<=0)dir=1}view?.dirty()}
 function pick(k){picked=picked===k?null:k;
@@ -319,6 +349,11 @@ function openScr(v){scOn=v;if(calm)sc=+v;press($('sopen'),v);$('sopen').textCont
 $('screen').onchange=e=>{screen=e.target.value==='pleat'?'fiber':e.target.value;syncMat();view?.build(false)};
 $('div').onchange=e=>{div=e.target.value;syncMat();view?.build(false)};
 $('sopen').onclick=()=>openScr(!scOn);
+$('glass').onchange=e=>{glass=e.target.value;syncMat();view?.build(false)};
+$('sys').onchange=e=>{sys=e.target.value;if(sys!=='hand'){screen='none';openScr(false)} // มุ้งบังแผงล็อกและทางเดิน จึงเอาออกก่อน เลือกกลับได้
+  syncMat();view?.build(true);if(sys==='finger')setNear(true);setT(calm?.1:0);dir=1;setPlay(!calm)};
+function setNear(v){near=v;if(v){back=true;topView=false}for(const[k,o]of[['near',near],['back',back],['top',topView]])press($(k),o);view?.home()}
+$('near').onclick=()=>setNear(!near);
 function syncMat(){const ok=cur.mats||Object.keys(MATS);
   document.querySelectorAll('[data-m]').forEach(b=>{b.disabled=!ok.includes(b.dataset.m);press(b,b.dataset.m===useMat())});
   const m=useMat(),eu=isEuro(),c=COLORS[m];
@@ -328,10 +363,14 @@ function syncMat(){const ok=cur.mats||Object.keys(MATS);
   const n=useScr(),d=useDiv(),menu=(e,ks,name,v,off)=>{e.innerHTML=ks.map(k=>`<option value="${k}">${name(k)}</option>`).join('');e.value=v;e.disabled=off};
   menu($('screen'),!cur.sc?['none']:cur.sc==='pleat'?['none','pleat']:['none','wire','fiber','safe'],k=>SCREENS[k]?.name||'ไม่มีมุ้ง',n,!cur.sc);
   menu($('div'),Object.keys(DIVS).filter(k=>k==='none'||!cur.nodiv&&(k!=='half'||cur.kind==='ประตู')),k=>DIVS[k][0],d,!!cur.nodiv);
+  const q=useSys(),all=allParts(),gl=!!all.glass||cur.id==='win-awning-fixed';
+  menu($('glass'),gl?Object.keys(GLASSES):['none'],k=>GLASSES[k]?.[0]||'บานทึบ',gl?glass:'none',!gl);
+  $('sysbox').hidden=!cur.sys;menu($('sys'),['hand',...(cur.sys||[])],k=>SYSTEMS[k].name,q,!cur.sys);$('near').hidden=q!=='finger';
   $('sopen').hidden=n==='none'||cur.sc==='fix';
   $('matnote').textContent=[cur.note||(m==='alu'&&!cur.eu?'ในหน้านี้ชนิดนี้มีเฉพาะชุดธรรมดา':''),cur.scno].filter(Boolean).join(' / ');
   picked=null;$('parts').innerHTML=Object.entries(partsOf()).map(([k,p])=>`<li><button data-part="${k}" aria-pressed="false"><b>${p[0]}</b>${p[1]}</button></li>`).join('');
-  $('about').innerHTML=(d==='none'?'':`<h3>ซอยลูกฟัก: ${DIVS[d][0]}</h3><p>${DIVS[d][1]}</p><p>โมเดลนี้เป็นแบบซอยจริง คือกระจกแยกแผ่นตามช่อง บางร้านมีแบบติดคิ้วทับกระจกแผ่นเดียว ซึ่งดูคล้ายกันแต่โครงสร้างต่างกัน</p>`)+(m==='alu'&&cur.eu?`<h3>ชุดยูโรต่างจากชุดธรรมดาอย่างไร</h3><ul><li>หน้าตัดใหญ่และลึกกว่า ในโมเดลนี้วงกบลึกราว 4 นิ้ว เทียบกับ 3 นิ้ว</li><li>มียางซีลแนบรอบ จึงปิดได้แน่นกว่า</li><li>ใช้ล็อกหลายจุดกับบานเปิดและบานเลื่อนได้</li><li>ราคามักสูงกว่าชุดธรรมดา</li></ul><p>รายละเอียดต่างกันตามผู้ผลิต และสีบนจออาจต่างจากของจริง ควรขอดูตัวอย่างก่อนสั่ง</p>`:'<p>สีบนจออาจต่างจากของจริง ควรขอดูตัวอย่างก่อนสั่ง</p>')}
+  const Y=SYSTEMS[q];
+  $('about').innerHTML=(Y.about?`<h3>${Y.name}</h3><ul>${Y.about.map(x=>`<li>${x}</li>`).join('')}</ul><p>${Y.note}${q==='auto'&&cur.id==='door-sliding'?' งานจริงชุดออโต้ส่วนใหญ่ให้บานแขวนกับรางในกล่องมอเตอร์ โมเดลนี้ยังใช้ล้อล่างแบบเดิม':''}</p>`:'')+(gl&&GLASSES[glass][3]?'<h3>กระจกเทมเปอร์</h3><p>แผ่นเทมเปอร์มักมีตราเล็กๆ ที่มุม ในโมเดลขยายตราให้เห็นชัด ต้องวัดขนาดให้แม่นก่อนสั่ง เพราะตัดหรือเจาะหลังอบไม่ได้</p>':'')+(d==='none'?'':`<h3>ซอยลูกฟัก: ${DIVS[d][0]}</h3><p>${DIVS[d][1]}</p><p>โมเดลนี้เป็นแบบซอยจริง คือกระจกแยกแผ่นตามช่อง บางร้านมีแบบติดคิ้วทับกระจกแผ่นเดียว ซึ่งดูคล้ายกันแต่โครงสร้างต่างกัน</p>`)+(m==='alu'&&cur.eu?`<h3>ชุดยูโรต่างจากชุดธรรมดาอย่างไร</h3><ul><li>หน้าตัดใหญ่และลึกกว่า ในโมเดลนี้วงกบลึกราว 4 นิ้ว เทียบกับ 3 นิ้ว</li><li>มียางซีลแนบรอบ จึงปิดได้แน่นกว่า</li><li>ใช้ล็อกหลายจุดกับบานเปิดและบานเลื่อนได้</li><li>ราคามักสูงกว่าชุดธรรมดา</li></ul><p>รายละเอียดต่างกันตามผู้ผลิต และสีบนจออาจต่างจากของจริง ควรขอดูตัวอย่างก่อนสั่ง</p>`:'<p>สีบนจออาจต่างจากของจริง ควรขอดูตัวอย่างก่อนสั่ง</p>')}
 const useMat=()=>!cur.mats||cur.mats.includes(mat)?mat:cur.mats[0];
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -346,9 +385,9 @@ $('t').addEventListener('input',e=>{setPlay(false);setT(e.target.value/1000)});
 $('play').onclick=()=>setPlay(!playing);
 $('explode').onclick=()=>{exOn=!exOn;press($('explode'),exOn);if(calm)ex=+exOn;view?.dirty();if(!topView)view?.home()};
 $('names').onclick=()=>{names=!names;press($('names'),names);view?.dirty()};
-$('top').onclick=()=>{topView=!topView;back=false;press($('back'),false);press($('top'),topView);view?.home()};
-$('back').onclick=()=>{back=!back;topView=false;press($('top'),false);press($('back'),back);view?.home()};
-$('reset').onclick=()=>{topView=back=false;press($('top'),false);press($('back'),false);view?.home()};
+$('top').onclick=()=>{near=false;press($('near'),false);topView=!topView;back=false;press($('back'),false);press($('top'),topView);view?.home()};
+$('back').onclick=()=>{near=false;press($('near'),false);back=!back;topView=false;press($('top'),false);press($('back'),back);view?.home()};
+$('reset').onclick=()=>{near=false;press($('near'),false);topView=back=false;press($('top'),false);press($('back'),false);view?.home()};
 const first=location.hash.slice(1);show(TYPES.some(x=>x.id===first)?first:'door-sliding');
 
 /* ---------- ส่วน 3 มิติ ---------- */
@@ -367,7 +406,7 @@ function make3d(THREE,OrbitControls,RoomEnvironment){
   ren.toneMapping=THREE.NeutralToneMapping;
   stage.prepend(ren.domElement);ren.domElement.setAttribute('role','img');ren.domElement.setAttribute('aria-label','โมเดล 3 มิติ ลากเพื่อหมุน');
   const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(32,1,.05,60), orb=new OrbitControls(cam,ren.domElement);
-  orb.enablePan=false;orb.maxPolarAngle=PI*.495;orb.minDistance=1;orb.maxDistance=40;orb.enableDamping=!calm;
+  orb.enablePan=false;orb.maxPolarAngle=PI*.495;orb.minDistance=.35;orb.maxDistance=40;orb.enableDamping=!calm;
   const pm=new THREE.PMREMGenerator(ren);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.55;
   scene.add(new THREE.HemisphereLight(0xffffff,0x8c9fc4,.9));
   const sun=new THREE.DirectionalLight(0xfffbf6,2.4);sun.position.set(2.6,5,4.2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.015;
@@ -400,7 +439,10 @@ function make3d(THREE,OrbitControls,RoomEnvironment){
     safe:S(0xffffff,.2,.5,{map:net(5,10,'#17191a'),transparent:true,depthWrite:false,side:THREE.DoubleSide}),
     slat:S(0xc3cacc,.6,.42,{side:THREE.DoubleSide}),cover:S(0xc3cacc,.4,.4,{transparent:true,opacity:.28,depthWrite:false}),
     hi:S(0xc7401f,0,.45,{side:THREE.DoubleSide}),hiGlass:S(0xc7401f,0,.3,{transparent:true,opacity:.6,depthWrite:false,side:THREE.DoubleSide})};
-  const SEE=new Set([M.glass,M.cover,M.wire,M.fiber,M.safe,M.pleat]);
+  M.ghost=S(0x3d55ea,0,.6,{transparent:true,opacity:.6});M.skin=S(0xd9a07a,0,.7);M.led=S(0x20262c,0,.4,{emissive:0x000000});M.key=S(0xe8eefc,0,.4,{emissive:0x8fa4d8,emissiveIntensity:.5});
+  M.stamp=(()=>{const c=document.createElement('canvas');c.width=256;c.height=112;const g=c.getContext('2d');g.strokeStyle=g.fillStyle='#fff';g.lineWidth=5;g.strokeRect(6,6,244,100);g.font='600 40px sans-serif';g.textAlign='center';g.fillText('TEMPERED',128,70);
+    const x=new THREE.CanvasTexture(c);x.anisotropy=8;return S(0xffffff,0,.6,{map:x,transparent:true,depthWrite:false,side:THREE.DoubleSide})})();
+  const SEE=new Set([M.stamp,M.glass,M.cover,M.wire,M.fiber,M.safe,M.pleat]);
   const PROF={std:[.04,.05,.078,.028],euro:[.052,.07,.102,.042],wood:[.062,.095,.11,.04],upvc:[.062,.078,.11,.04]}; // หน้ากว้างวงกบ, หน้ากว้างกรอบบาน, ความลึกวงกบ, ความหนาบาน
   let FD=.11, D=.04, euro=false;
 
@@ -408,7 +450,9 @@ function make3d(THREE,OrbitControls,RoomEnvironment){
 
   /* ตัวช่วยสร้างชิ้นงาน */
   const G=(p,x=0,y=0,z=0)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g};
-  const add=(p,geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=!SEE.has(m);o.receiveShadow=m!==M.glass;if(m===M.glass)o.renderOrder=2;if(m===M[useScr()])o.renderOrder=1;p.add(o);return o};
+  const add=(p,geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=!SEE.has(m);o.receiveShadow=m!==M.glass;if(m===M.glass)o.renderOrder=2;if(m===M[useScr()])o.renderOrder=1;p.add(o);
+    if(m===M.glass&&GLASSES[glass][3]&&geo.parameters.height>.2){const{width:w,height:h,depth:d}=geo.parameters;add(p,new THREE.PlaneGeometry(.1,.044),M.stamp,x+w/2-.075,y-h/2+.05,z+d/2+.002).renderOrder=3}
+    return o};
   function B(p,w,h,d,x,y,z,m){const g=new THREE.BoxGeometry(w,h,d);
     if(m===body){const a=g.attributes.position,u=g.attributes.uv,s=[w,h,d],L=s.indexOf(Math.max(...s)),o=[0,1,2].filter(i=>i!==L),k=(x*3.1+y*1.7)%1;
       for(let i=0;i<a.count;i++){const v=[a.getX(i),a.getY(i),a.getZ(i)];u.setXY(i,v[L]*.8+k,(v[o[0]]+v[o[1]])*2.2+k)}}
@@ -449,9 +493,9 @@ function make3d(THREE,OrbitControls,RoomEnvironment){
     else{o.position.x=(a1+a2)/2;o.position.z=(b1+b2)/2;o.rotation.y=-Math.atan2(b2-b1,a2-a1)}};
 
   /* รอยพื้นที่บานกวาดบนพื้น */
-  function foot(pts){const s=new THREE.Shape(pts.map(([x,z])=>new THREE.Vector2(x,-z)));const g=new THREE.ShapeGeometry(s);g.rotateX(-PI/2);
-    const c=new THREE.Color(css('--hl'));const o=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.3,depthWrite:false,toneMapped:false}));o.position.y=.004;root.add(o);
-    const l=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts.map(([x,z])=>new THREE.Vector3(x,.006,z))),new THREE.LineBasicMaterial({color:c,toneMapped:false}));root.add(l)}
+  function foot(pts,v='--hl'){const s=new THREE.Shape(pts.map(([x,z])=>new THREE.Vector2(x,-z)));const g=new THREE.ShapeGeometry(s);g.rotateX(-PI/2);
+    const c=new THREE.Color(css(v));const o=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.3,depthWrite:false,toneMapped:false}));o.position.y=.004;root.add(o);
+    const l=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts.map(([x,z])=>new THREE.Vector3(x,.006,z))),new THREE.LineBasicMaterial({color:c,toneMapped:false}));root.add(l);return o}
   const arc=(cx,cz,r,a0,a1)=>[[cx,cz],...Array.from({length:33},(_,i)=>{const a=a0+(a1-a0)*i/32;return[cx+r*cos(a),cz+r*sin(a)]})];
   const rect=(x0,x1,z0,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
   function floorText(s,z){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.font='500 76px Mitr, "Noto Sans Thai", sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=css('--on-stage');g.fillText(s,256,68);
@@ -459,11 +503,11 @@ function make3d(THREE,OrbitControls,RoomEnvironment){
 
   /* กลไกแต่ละชนิด: สร้างชิ้นงานแล้วคืนฟังก์ชัน update(t) */
   function sliding(T){
-    const iw=T.W-2*fp,b=.035,lift=.03,y=T.y0+b+lift,h=T.H-b-lift-fp-.008,pw=iw/2+lp/2,cy=y+h/2,x0=-iw/2+pw/2,run=iw-pw,zs=FD/4;
+    const iw=T.W-2*fp,b=.035,lift=.03,y=T.y0+b+lift,h=T.H-b-lift-fp-.008,pw=iw/2+lp/2,cy=y+h/2,x0=-iw/2+pw/2,run=iw-pw-(useSys()==='finger'?lp+.01:0),zs=FD/4; // มีแผงล็อกด้านนอก จึงหยุดก่อนชนบานติดตาย
     frame(T,b);
     const tr=part(root,'track',[0,.02,.75],[iw*.3,T.y0+b+.006,zs]);for(const z of[-zs,zs]){B(tr,iw,.014,.006,0,T.y0+b+.007,z,M.steel);B(tr,iw,.012,.004,0,T.y0+T.H-fp-.004,z,M.steel)}
     sash(root,pw,h,iw/2-pw/2,cy,-zs,{key:'fixed',e:[0,0,-.18],ge:[0,0,-.05],side:-1});
-    const s=G(root);sash(s,pw,h,x0,cy,zs);
+    const s=G(root);sash(s,pw,h,x0,cy,zs);T.mv={g:s,x:x0,y:y+h-lp/2,z:zs+D/2,by:T.H+.09,a:-T.W/2,b:T.W/2,px:-iw/4};T.lk={p:s,x:x0-pw/2+lp/2,y:cy+.2,zo:zs-D/2,zi:zs+D/2};
     const wh=[],ro=part(s,'roller',[0,0,.62],[x0+pw*.32,y-.012,zs]);
     for(const k of[-.34,.34]){B(ro,.09,.022,.02,x0+pw*k,y+.004,zs,M.dark);const q=G(ro,x0+pw*k,y-.004,zs);C(q,.018,.012,'z',0,0,0,M.steel);B(q,.006,.03,.0135,0,0,0,M.dark);wh.push(q)}
     const ha=part(s,'handle',[0,0,.5],[x0-pw/2+lp/2,cy,zs+D/2]);B(ha,.026,.2,.008,x0-pw/2+lp/2,cy,zs+D/2+.002,M.dark);
@@ -489,12 +533,12 @@ function make3d(THREE,OrbitControls,RoomEnvironment){
   'door-single'(T){frame(T,0);const iw=T.W-2*fp,w=iw-.006,h=T.H-fp-.012,cy=.008+h/2,p=G(root,-iw/2+.003,0,FD/2);
     sash(p,w,h,w/2,cy,-D/2,{panel:1,side:1});hinges(p,[1.75,1.05,.3],[-.16,0,.12]);
     const la=part(p,'latch',[.16,0,.3],[w,1.0,-D/2]);const bolt=B(la,.03,.03,.016,w-.003,1.0,-D/2,M.steel);
-    const turn=lever(p,w-lp/2-.004,1,-D/2,-1,[0,0,.75]);
+    T.lk={p,x:w-lp/2-.004,y:1,zo:-D,zi:0};const turn=lever(p,w-lp/2-.004,1,-D/2,-1,[0,0,.75]);
     const lk=mlock(p,w,cy,h,-D/2,[.3,0,.3]);foot(arc(-iw/2,FD/2,w,0,PI/2));
     return t=>{const g=E(0,.1,t)*(1-E(.22,.34,t));turn(g*.6);lk(E(0,.1,t));bolt.position.x=w-.003-g*.022;p.rotation.y=-E(.14,1,t)*PI/2}},
 
   'door-double'(T){frame(T,0);const[a,b]=pair(T,FD/2,{b:.004,hy:[1.75,1.05,.3]}),{w,cy,h,iw}=a;
-    const turn=lever(a.p,w-lp/2,1,-D/2,-1,[0,0,.75]);
+    T.lk={p:a.p,x:w-lp/2,y:1,zo:-D,zi:0};const turn=lever(a.p,w-lp/2,1,-D/2,-1,[0,0,.75]);
     const bo=part(b.p,'bolt',[0,0,.6],[w-lp/2,cy+h/2-.2,0]),bs=[1,-1].map(s=>{const q=G(bo,w-lp/2,cy+s*(h/2-.1),.005);B(q,.016,.24,.01,0,0,0,M.steel);B(q,.012,.03,.022,0,-s*.07,.008,M.dark);return[q,s,q.position.y]});
     foot(arc(-iw/2,FD/2,w,0,PI/2));foot(arc(iw/2,FD/2,w,PI,PI/2));
     const lk=mlock(a.p,w,cy,h,-D/2,[.16,0,.45]);
@@ -564,6 +608,7 @@ function make3d(THREE,OrbitControls,RoomEnvironment){
     const c0=x0-.02,c1=x1+.02,cm=(c0+c1)/2,cl=c1-c0,ct=rt+2*wr+.025,cb=rt-.075,zf=z+D/2+.045,cv=part(root,'cover',[0,.3,.8],[x1-.55,(ct+cb)/2,zf]); // ฝาปิดราง: แผ่นโปร่งหน้าและบน ขอบกับฝาข้างสีเดียวกับบาน
     B(cv,cl,ct-cb,.005,cm,(ct+cb)/2,zf,M.cover);B(cv,cl,.005,zf-.07,cm,ct,(zf+.07)/2,M.cover);
     for(const y of[ct,cb])B(cv,cl,.012,.012,cm,y,zf,body);B(cv,cl,.012,.012,cm,ct,.077,body);for(const x of[c0,c1])B(cv,.006,ct-cb+.012,zf-.07+.006,x,(ct+cb)/2,(zf+.07)/2,body);
+    T.mv={g:s,x:0,y:top-.05,z:z+D/2,by:ct+.075,a:x0,b:x1,px:0};
     const gx=T.W/2+.075,gu=part(root,'guide',[0,.05,.55],[gx,.03,z+D/2]);B(gu,.06,.005,D+.03,gx,.0035,z,M.steel);for(const k of[-1,1])B(gu,.05,.035,.006,gx,.02,z+k*(D/2+.007),M.steel);
     const hx=-lw/2+lp/2,ha=part(s,'handle',[0,0,.55],[hx,1.2,z+D/2+.04]);C(ha,.011,.45,'y',hx,1.05,z+D/2+.04,M.steel);for(const y of[.87,1.23])C(ha,.007,.04,'z',hx,y,z+D/2+.02,M.steel);
     foot(rect(-lw/2,lw/2+run,.07,z+D/2+.05));
@@ -626,21 +671,49 @@ function make3d(THREE,OrbitControls,RoomEnvironment){
       g.attributes.position.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
       const xe=xr-n*a;mv.position.x=xe-bw/2;for(const c of cs){c.scale.x=xr-xe;c.position.x=(xr+xe)/2}}}
 
+  /* ระบบเปิด: ครอบ update ของบาน แล้วเติมอุปกรณ์ */
+  function makeSys(T,base){const k=useSys(),Y=SYSTEMS[k];if(k==='hand')return base;
+    const clamp=v=>Math.min(1,Math.max(0,v)),move=t=>base(clamp((t-Y.go)/(Y.end-Y.go)));
+    if(k==='auto'){const v=T.mv,cx=(v.a+v.b)/2,cl=v.b-v.a,z1=.2,bz=Math.max(.1,v.z+.02),r=.022;
+      const mo=part(root,'motor',[0,.28,.35],[v.b-.3,v.by+.03,z1]);
+      B(mo,cl,.13,.004,cx,v.by,z1,M.cover);B(mo,cl,.004,z1-.07,cx,v.by+.065,(z1+.07)/2,M.cover);for(const q of[1,-1])B(mo,cl,.01,.01,cx,v.by+q*.065,z1,body);for(const x of[v.a,v.b])B(mo,.008,.14,z1-.07,x,v.by,(z1+.07)/2,body);
+      C(mo,.034,.16,'x',v.b-.2,v.by-.012,.115,M.dark);B(mo,.05,.075,.07,v.b-.09,v.by-.01,.115,M.steel);B(mo,.3,.07,.05,v.b-.5,v.by+.012,.1,M.dark);B(mo,.012,.012,.004,v.b-.4,v.by+.02,.127,M.key);
+      const be=part(root,'belt',[0,.28,.75],[v.a+.3,v.by+r,bz]),pu=[v.a+.07,v.b-.05].map(x=>{const g=G(be,x,v.by,bz);C(g,r,.016,'z',0,0,0,M.steel);B(g,.006,.036,.018,0,0,0,M.dark);return g});
+      for(const q of[1,-1])B(be,cl-.12,.004,.014,cx+.01,v.by+q*r,bz,M.rubber);
+      const br=G(be);B(br,.05,v.by-r-v.y+.03,.005,v.x,(v.by-r+v.y)/2,bz,M.steel);B(br,.05,.03,bz-v.z,v.x,v.y,(bz+v.z)/2,M.steel);
+      const sy=v.by-.085,se=part(root,'sensor',[0,.12,1],[v.px,sy,z1+.03]);B(se,.2,.05,.05,v.px,sy,z1+.028,M.dark);const eye=add(se,new THREE.SphereGeometry(.013,14,10),M.led,v.px,sy-.012,z1+.055);
+      const bz2=FD/2+.02,bm=part(root,'beam',[0,0,.2],[-T.W/2+.02,.45,bz2]);for(const s of[1,-1])B(bm,.022,.05,.022,s*(T.W/2-.012),.45,bz2,M.dark);
+      add(bm,new THREE.CylinderGeometry(.0025,.0025,T.W-.04,6).rotateZ(PI/2),new THREE.MeshBasicMaterial({color:new THREE.Color(css('--hl')),toneMapped:false}),0,.45,bz2).castShadow=false;
+      const zw=.65,za=.25,zb=1.55,zone=foot(rect(v.px-zw,v.px+zw,za,zb),'--accent'),P=[v.px,sy,z1+.05],Q=[[v.px-zw,za],[v.px+zw,za],[v.px+zw,zb],[v.px-zw,zb]].map(([x,z])=>[x,.01,z]),cg=new THREE.BufferGeometry();
+      cg.setAttribute('position',new THREE.Float32BufferAttribute(Q.flatMap((q,i)=>[...P,...q,...Q[(i+1)%4]]),3));
+      const cone=new THREE.Mesh(cg,new THREE.MeshBasicMaterial({color:new THREE.Color(css('--accent')),transparent:true,opacity:.06,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));root.add(cone);
+      const man=G(root,v.px,0,2.2),cap=(p,r,l,x,y,z)=>add(p,new THREE.CapsuleGeometry(r,l,6,14),M.ghost,x,y,z);cap(man,.15,.34,0,1.12,0).scale.z=.65;add(man,new THREE.SphereGeometry(.105,20,14),M.ghost,0,1.56,0);
+      const legs=[1,-1].map(s=>{const l=G(man,s*.08,.84,0);cap(l,.065,.66,0,-.42,0);return l}),arms=[1,-1].map(s=>{const a=G(man,s*.205,1.34,0);cap(a,.045,.46,0,-.25,0);return a});
+      return t=>{move(t);const d=v.g.position.x;br.position.x=d;pu.forEach(g=>g.rotation.z=-d/r);const on=t>=.1;zone.material.opacity=on?.42:.14;cone.material.opacity=on?.13:.05;M.led.emissive.set(on?0x2bd45f:0xc02a1a);
+        const z=2.2-1.15*clamp(t/.22)-.6*E(.82,1,t),w=sin(z*7)*(t<.22||t>.82?.45:0);man.position.z=z;legs.forEach((l,i)=>l.rotation.x=i?w:-w);arms.forEach((a,i)=>a.rotation.x=i?-w*.7:w*.7)}}
+    const{p,x,y,zo,zi}=T.lk,w=Math.min(.066,lp-.004),yc=y+.09,h=.36,zf=zo-.022; // ด้านนอกบ้านคือ z ติดลบ
+    const pad=part(p,'pad',[0,0,-.35],[x,y+.22,zf]);B(pad,w,h,.022,x,yc,zo-.011,M.dark);for(let i=0;i<12;i++)B(pad,w*.13,.007,.002,x+(i%3-1)*w*.27,y+.245-(i/3|0)*.024,zf-.001,M.key);
+    const sc=part(p,'scan',[0,0,-.6],[x,y+.11,zf]);C(sc,w*.3,.004,'z',x,y+.11,zf-.002,M.led);C(sc,w*.22,.006,'z',x,y+.11,zf-.003,M.rubber);
+    const ba=part(p,'batt',[0,0,.35],[x,y+.2,zi+.03]);B(ba,w,h,.022,x,yc,zi+.011,M.dark);B(ba,w*.86,.15,.012,x,y+.18,zi+.027,M.dark);C(ba,w*.2,.012,'z',x,y+.075,zi+.026,M.steel);
+    const f=G(p,x,y+.11,zf),tip=add(f,new THREE.CapsuleGeometry(.0085,.085,6,14).rotateX(PI/2),M.skin,0,0,-.056);const hand=add(f,new THREE.SphereGeometry(.04,18,14),M.skin,.004,-.018,-.135);hand.scale.set(.85,1,.75);
+    for(let i=0;i<3;i++)add(f,new THREE.CapsuleGeometry(.009,.026,6,12),M.skin,-.018+i*.017,-.034,-.106);add(f,new THREE.CapsuleGeometry(.027,.12,6,14).rotateX(PI/2),M.skin,.01,-.04,-.23);
+    return t=>{move(t);f.visible=t<.17;f.position.z=zf-.004-.16*(1-E(0,.05,t)+E(.125,.17,t));M.led.emissive.set(t<.045?0x26324a:t<.12?0x2f6bff:0x2bd45f)}}
+
   function clear(){if(!root)return;scene.remove(root);root.traverse(o=>{o.geometry?.dispose();if(o.material?.isMeshBasicMaterial||o.material?.isLineBasicMaterial){o.material.map?.dispose();o.material.dispose()}})}
   function build(recenter){
     clear();parts=[];root=new THREE.Group();scene.add(root);const T={y0:0,...cur};box=T;
     const m=useMat(),col=COLORS[m][sel[m]];euro=isEuro();body=BODY[m];[fp,lp,FD,D]=PROF[m==='alu'?(euro?'euro':'std'):m];
-    dye(body,col);dye(M.slat,col);M.cover.color.set(col[1]);
+    dye(body,col);dye(M.slat,col);M.cover.color.set(col[1]);M.glass.color.set(GLASSES[glass][1]);M.glass.opacity=GLASSES[glass][2];
     M.wall.color.set(css('--wall'));for(const k of['hi','hiGlass'])M[k].color.set(css('--hl'));
     const wt=.14,ww=T.W+(T.wall||(T.kind==='ประตู'?1.1:1.2)),wh=T.id==='door-shutter'?2.95:2.6; // ผนังรอบช่อง
     const x1=ww/2,x2=T.W/2,yt=T.y0+T.H,V=a=>a.map(([x,y])=>new THREE.Vector2(x,y));
     const ws=new THREE.Shape(V(T.y0?[[-x1,0],[x1,0],[x1,wh],[-x1,wh]]:[[-x1,0],[-x2,0],[-x2,yt],[x2,yt],[x2,0],[x1,0],[x1,wh],[-x1,wh]]));
     if(T.y0)ws.holes.push(new THREE.Path(V([[-x2,T.y0],[-x2,yt],[x2,yt],[x2,T.y0]])));
     add(root,new THREE.ExtrudeGeometry(ws,{depth:wt,bevelEnabled:false}),M.wall,0,0,-wt/2);
-    update=MAKE[T.id](T);moveScr=makeScreen(T.area?{...T,y0:T.area[0]-fp,H:T.area[1]+2*fp}:T);
+    update=makeSys(T,MAKE[T.id](T));if(T.lk)T.lk.p.userData.home=T.lk.p.position.clone();moveScr=makeScreen(T.area?{...T,y0:T.area[0]-fp,H:T.area[1]+2*fp}:T);
     const far=T.id==='door-folding'?1.15:1.25;floorText('ด้าน'+T.front,far);floorText('ด้าน'+(T.rear||(T.front==='ใน'?'นอก':'ใน')),-far);
     $('tags').innerHTML=Object.entries(partsOf()).map(([k,p])=>`<button data-part="${k}" aria-pressed="${k===picked}" aria-hidden="true" tabindex="-1">${p[0]}</button>`).join('');
-    paint();if(recenter){topView=back=false;press($('top'),false);press($('back'),false);home(true)}need=true}
+    paint();if(recenter){topView=near=false;back=useSys()==='finger';for(const[k,o]of[['near',near],['top',topView],['back',back]])press($(k),o);home(true)}need=true}
 
   function paint(){root?.traverse(o=>{if(!o.isMesh)return;let k=o;while(k&&!k.userData.key)k=k.parent;if(!k)return;
       o.userData.m??=o.material;const g=SEE.has(o.userData.m);o.material=k.userData.key===picked?(g?M.hiGlass:M.hi):o.userData.m});need=true}
@@ -648,7 +721,8 @@ function make3d(THREE,OrbitControls,RoomEnvironment){
   function home(jump){const T=box,win=T.kind!=='ประตู',a=cam.aspect,fov=topView?9:32,vf=fov*PI/360,hf=Math.atan(Math.tan(vf)*a);
     const hh=(win?Math.max(1.75,T.H+.55):T.id==='door-shutter'?3:2.65)/2,hw=(T.W+(T.wall?T.wall-.5:win?.55:.75))/2,z=exOn?1.22:1;
     let to,tg;
-    if(topView){tg=new THREE.Vector3(0,win?1:0,0);const d=Math.max((T.W+(T.wall||1.1))/2/Math.tan(hf),1.75/Math.tan(vf))+1.5;to=new THREE.Vector3(0,tg.y+d,.01)}
+    if(near&&T.lk){const k=T.lk;tg=new THREE.Vector3(k.x,k.y+.09,k.zo).add(k.p.userData.home);to=tg.clone().add(new THREE.Vector3(.42,.16,-1).normalize().multiplyScalar(Math.max(.9,.32/Math.tan(hf))))}
+    else if(topView){tg=new THREE.Vector3(0,win?1:0,0);const d=Math.max((T.W+(T.wall||1.1))/2/Math.tan(hf),1.75/Math.tan(vf))+1.5;to=new THREE.Vector3(0,tg.y+d,.01)}
     else{const d=Math.max(hw*1.08/Math.tan(hf),hh*1.12/Math.tan(vf))*z+.85;tg=new THREE.Vector3(0,win?T.y0+T.H/2-.12:hh-.24,exOn?.25:.1);
       const v=new THREE.Vector3(...(T.id==='door-shutter'?[.55,.22,1]:['door-folding','win-casement','door-double'].includes(T.id)?[.42,.42,1]:T.id==='win-louver'?[-.5,.25,1]:[.62,.3,1])).normalize();if(back){v.z*=-1;tg.z*=-1}to=tg.clone().addScaledVector(v,d)}
     orb.minPolarAngle=0;if(jump===true||calm){cam.position.copy(to);orb.target.copy(tg);cam.fov=fov;cam.updateProjectionMatrix();tw=null}else tw={f0:cam.fov,fov,p0:cam.position.clone(),g0:orb.target.clone(),to,tg,k:0};need=true}

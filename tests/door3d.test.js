@@ -3,8 +3,8 @@
 const {chromium}=require('playwright'),path=require('path'),assert=require('assert');
 (async()=>{
   const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),errs=[],t0=Date.now();
-  const open=async()=>{
-    const p=await b.newPage({viewport:{width:1100,height:660}});p.setDefaultTimeout(15000);
+  const open=async(width=1100,height=660)=>{
+    const p=await b.newPage({viewport:{width,height}});p.setDefaultTimeout(15000);
     p.on('pageerror',e=>errs.push(e.message));
     p.on('console',m=>m.type()==='error'&&!/Failed to load resource/.test(m.text())&&errs.push(m.text()));
     if(process.env.THREE_DIR)await p.route('**/npm/three@*/**',r=>r.fulfill({path:process.env.THREE_DIR+r.request().url().split(/three@[\d.]+/)[1],contentType:'text/javascript'}));
@@ -24,10 +24,14 @@ const {chromium}=require('playwright'),path=require('path'),assert=require('asse
     await p.$eval('#t',e=>{e.value=0;e.dispatchEvent(new Event('input'))});await p.waitForTimeout(300);
     await p.locator('#stage canvas').click();await p.waitForTimeout(200);
     assert.equal(await p.locator('#parts [aria-pressed=true]').count(),1,'แตะโมเดลแล้วเลือกชิ้นส่วน');
+    assert(await p.isHidden('#near'));await p.selectOption('#sys','finger');assert.equal(await p.inputValue('#screen'),'none');assert.equal(await p.getAttribute('#near','aria-pressed'),'true');
+    await p.$eval('#t',e=>{e.value=80;e.dispatchEvent(new Event('input'))});assert.match(await p.textContent('#step'),/ลายนิ้วมือ/);await p.click('#near');assert.equal(await p.inputValue('#glass'),'clear','ล่างทึบยังมีกระจกบน');await p.selectOption('#div','none');assert.equal(await p.inputValue('#glass'),'none','บานทึบไม่มีกระจก');
+    await p.click('#list [data-id=door-sliding]');await p.selectOption('#sys','auto');await p.selectOption('#glass','ttea');assert.match(await p.textContent('#parts'),/เทมเปอร์ชา/);assert(await p.isHidden('#near'));
+    await p.click('#list [data-id=win-fixed]');assert(await p.isHidden('#sysbox'),'หน้าต่างไม่มีระบบเปิด');
     await p.close()}
 
   async function combos(ids){ // ทุกชนิด ทุกวัสดุ สี ชุด และมุ้ง: ป้ายครบ พิกัดไม่เพี้ยน
-    const p=await open();await p.click('#names');let n=0;
+    const p=await open(700,420);await p.click('#names');let n=0;
     for(const id of ids)n+=await p.evaluate(async id=>{
       const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
       const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
@@ -49,6 +53,10 @@ const {chromium}=require('playwright'),path=require('path'),assert=require('asse
       if(!$('#sopen').hidden&&$('#sopen').textContent==='ปิดมุ้ง')$('#sopen').click();
       for(const m of keys('[data-m]','m')){$(`[data-m=${m}]`).click();for(const d of ds){choose('#div',d);await check(m+' ซอย '+d)}}
       choose('#div','none');$('[data-m=alu]').click();
+      if(!$('#glass').disabled)for(const g of menu('#glass')){choose('#glass',g);await check('กระจก '+g)}
+      if(!$('#sysbox').hidden)for(const y of menu('#sys').slice(1)){choose('#sys',y);if($('#play').textContent==='หยุด')$('#play').click();
+        for(const m of keys('[data-m]','m')){$(`[data-m=${m}]`).click();const seen=new Set();for(const v of[0,110,230,600,1000]){$('#t').value=v;$('#t').dispatchEvent(new Event('input'));seen.add($('#step').textContent);await check(y+' '+m+' '+v)}ok(seen.size>=4,'จังหวะ '+y)}
+        $('[data-m=alu]').click();choose('#sys','hand');if($('#play').textContent==='หยุด')$('#play').click()}
       const steps=new Set();
       for(const v of[0,250,500,750,1000]){$('#t').value=v;$('#t').dispatchEvent(new Event('input'));steps.add($('#step').textContent);await check('ระยะ '+v)}
       ok(steps.size>=3,'คำบรรยายจังหวะ');return n},id);
