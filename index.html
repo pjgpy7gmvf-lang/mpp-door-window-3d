@@ -96,6 +96,18 @@ select:disabled{opacity:.5;cursor:not-allowed}
 .meter i{flex:0 1 130px;height:10px;background:color-mix(in srgb,currentColor 25%,transparent)}
 .meter i b{display:block;height:100%;background:currentColor}
 
+@media(min-width:1100px){ /* จอแนวนอน: แผงขวาและแถบล่างตัวเล็กลง ให้โมเดลได้พื้นที่มากขึ้น */
+.app{grid-template-columns:232px minmax(0,1fr) 292px}
+.bar{font-size:14px;padding:8px 16px 12px;gap:6px}
+.bar button,.bar select{min-height:38px;padding:3px 11px}.bar select{padding:3px 6px}
+.bar input[type=range]{height:38px}#play{width:72px}
+.tools{gap:6px 16px}.tools>div{gap:5px}
+.tools #colors button{width:36px;padding:0}#colors i{width:26px;height:26px}#matnote{font-size:13px}
+.info{font-size:14px;line-height:1.55;padding:18px 18px 24px}
+.info h2{font-size:25px;margin-bottom:6px}.info h3{font-size:16px;margin:16px 0 4px}
+.info dl{margin-top:12px;gap:2px 12px}#about p{font-size:13.5px}
+#parts button{min-height:40px;padding:4px 10px}
+}
 @media(max-width:1099px){
 .mesh{grid-template-columns:repeat(2,minmax(0,1fr))}
 .app{grid-template:"nav" auto "stage" 54vh "bar" auto "info" auto / minmax(0,1fr);height:auto;min-height:0}
