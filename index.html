@@ -102,7 +102,7 @@ select:disabled{opacity:.5;cursor:not-allowed}
 .bar button,.bar select{min-height:38px;padding:3px 11px}.bar select{padding:3px 6px}
 .bar input[type=range]{height:38px}#play{width:72px}
 .tools{gap:6px 16px}.tools>div{gap:5px}
-.tools #colors button{width:36px;padding:0}#colors i{width:26px;height:26px}#matnote{font-size:13px}
+.tools #colors button{width:30px;padding:0}#colors i{width:23px;height:23px}#div{width:104px}#matnote{font-size:13px}
 .info{font-size:14px;line-height:1.55;padding:18px 18px 24px}
 .info h2{font-size:25px;margin-bottom:6px}.info h3{font-size:16px;margin:16px 0 4px}
 .info dl{margin-top:12px;gap:2px 12px}#about p{font-size:13.5px}
@@ -152,10 +152,10 @@ nav>a{padding:6px 16px 0}
     <div class="tools">
       <div><button id="explode" aria-pressed="false">แยกชิ้นส่วน</button><button id="names" aria-pressed="false">ชื่อชิ้นส่วน</button></div>
       <div id="mats" role="group" aria-label="วัสดุ"></div>
-      <div id="series" role="group" aria-label="ชุดอลูมิเนียม"><button data-s="std">ชุดธรรมดา</button><button data-s="euro">ชุดยูโร</button></div>
+      <div id="series" role="group" aria-label="ชุดอลูมิเนียม"><button data-s="std">ชุดธรรมดา</button><button data-s="euro">ชุดยูโร Alumet</button></div>
       <div><div id="colors" role="group" aria-label="สี"></div><span id="colorname"></span></div>
-      <div><label for="screen">มุ้ง</label><select id="screen"></select><button id="sopen" aria-pressed="false">เปิดมุ้ง</button></div>
       <div><label for="div">ซอยลูกฟัก</label><select id="div"></select></div>
+      <div><label for="screen">มุ้ง</label><select id="screen"></select><button id="sopen" aria-pressed="false">เปิดมุ้ง</button></div>
       <div><label for="glass">กระจก</label><select id="glass"></select></div>
       <div id="sysbox"><label for="sys">ระบบเปิด</label><select id="sys"></select></div>
       <span id="matnote"></span>
@@ -196,9 +196,14 @@ const MATS={alu:'อลูมิเนียม',wood:'ไม้',upvc:'uPVC'};
 // สี: [ชื่อ, รหัสสี, ผิว]  ผิว sand = พ่นทราย, grain = ลายไม้, metal = โลหะเงา
 const COLORS={
 alu:{sahara:['เทาซาฮาร่า','#66696b','sand'],champagne:['แชมเปญ','#c9b38c','metal'],silver:['อลูมิเนียมธรรมชาติ','#d4d9db','metal'],white:['ขาว','#f5f6f4'],black:['ดำด้าน','#26282a','sand'],bronze:['ชา','#4f3a2b','metal'],grain:['ลายไม้','#ffffff','grain']},
+alumet:{s8515:['ซาฮาร่า 8515','#bcb8ac','sand'],s8820:['ซาฮาร่า 8820','#696c71','sand'],s8825:['ซาฮาร่า 8825','#4e4639','sand'],s8819:['ซาฮาร่า 8819','#1d1b1c','sand'], // แคตตาล็อก Alumet Iconic Euro Series
+p8911:['พาวเดอร์ 8911','#fafafa'],p8859:['พาวเดอร์ 8859','#4a4944'],p8823:['พาวเดอร์ 8823','#66553b'],p8816:['พาวเดอร์ 8816','#191718'],
+aEA:['อะโนไดซ์ E&amp;A','#d9dcdd','metal'],a512:['อะโนไดซ์ 512','#786348','metal'],a514:['อะโนไดซ์ 514','#4c4034','metal'],a518:['อะโนไดซ์ 518','#232323','metal']},
 wood:{teak:['สีสัก','#ffffff','grain'],dark:['น้ำตาลเข้ม','#8f5c4a','grain'],paint:['ทาสีขาว','#f3f1ea']},
 upvc:{white:['ขาว','#f7f8f6'],gray:['เทาเข้ม','#4b5053'],grain:['ลายไม้','#e2c3a4','grain']}};
-const EURO={gasket:['ยางซีล','แนบรอบกระจกและบาน ลดลม น้ำ และเสียงรอด'],mlock:['ล็อกหลายจุด','หมุนมือจับครั้งเดียว แกนเลื่อนล็อกขอบบานหลายตำแหน่ง']};
+const EURO={cap:['ฝาปิดล็อกบาน SLM001','ปิดปลายเสาบานทั้งบนและล่าง ร่องคร่อมรางไว้ ช่วยกันบานสั่น ตกราง และถูกยกออก'],roller:['ล้อตลับ','ล้อหลายลูกเรียงในตลับเดียว ช่วยกระจายน้ำหนักให้เลื่อนเบา'],
+felt:['สักหลาด 2 ฝั่ง','ปิดช่องใต้บานทั้งด้านในและด้านนอก ลดลมและเสียงหวีด'],drain:['ช่องระบายน้ำ','น้ำไหลลงโพรงในเฟรมล่าง แล้วระบายออกด้านนอก'],
+gasket:['ยางซีล','แนบรอบกระจกและบาน ลดลม น้ำ และเสียงรอด'],mlock:['ล็อกหลายจุด','หมุนมือจับครั้งเดียว แกนเลื่อนล็อกขอบบานหลายตำแหน่ง']};
 // มุ้ง: วัสดุ จุดเด่น ข้อจำกัด เหมาะกับ
 const SCREENS={
 wire:{name:'มุ้งลวด',of:'ลวดอลูมิเนียมหรือสแตนเลสเส้นเล็ก',pro:'ทนแดด ไม่ลามไฟ ตึงเรียบ',con:'โดนกระแทกแล้วบุ๋ม ไม่คืนรูป กันขโมยไม่ได้',fit:'ครัว จุดที่โดนแดดจัด'},
@@ -227,6 +232,11 @@ finger:{name:'มือจับสแกนนิ้ว',go:.2,end:1,at:[[0,'�
  parts:{pad:['แผงนอกและแป้นรหัส','ใช้รหัสแทนได้เมื่อนิ้วเปียกหรือสแกนไม่ติด'],scan:['จุดสแกนนิ้ว','อ่านลายนิ้วมือ ไฟน้ำเงินคือกำลังอ่าน ไฟเขียวคือผ่าน'],batt:['แผงในและกล่องแบตเตอรี่','จ่ายไฟให้ชุดล็อก และเปิดจากด้านในได้โดยไม่ต้องสแกน']},
  about:['ไม่ต้องพกกุญแจ เพิ่มหรือลบคนที่เข้าได้เอง','ใช้แบตเตอรี่ ต้องเปลี่ยนเมื่อเครื่องเตือนแบตอ่อน','ควรเลือกรุ่นที่มีกุญแจสำรองหรือจุดต่อไฟฉุกเฉิน และเปิดจากด้านในได้เสมอ','กรอบอลูมิเนียมแคบต้องใช้รุ่นตัวเรียว ควรเช็กความกว้างกรอบและความหนาบานก่อนซื้อ'],
  note:'วิธีปลดล็อก จำนวนลายนิ้วมือ และการกันน้ำต่างกันตามรุ่น'}};
+const ICONIC=['door-single','door-double','win-casement','win-awning','win-awning-fixed']; // ชนิดที่อยู่ในแคตตาล็อก Iconic
+function euroInfo(){const own='<p>MPP Aluminium เป็นตัวแทนของ Alumet</p>',std='<p>มาตรฐานที่ผู้ผลิตระบุ: มอก. 284-2560, ISO 9001:2015, JIS H 4100 และ ASTM E283, E330, E331</p>';
+ if(ICONIC.includes(cur.id)){const door=cur.kind==='ประตู';return`<h3>ชุดยูโร: Alumet Iconic Euro Series</h3>${own}<dl>${[['เฟรม','กว้าง 101.6 มม. สูง 43.5 มม.'],['กรอบบาน',door?'100 x 40 มม.':'80 x 40 มม.'],['ความหนาอลูมิเนียม','1.5 และ 2.0 มม.'],['กระจกที่รองรับ','5-30 มม. รวมกระจกคู่และอินซูเลท'],['มุ้งนิรภัย','รองรับมุ้งหนา 0.3-1.0 มม.'],['ระบบล็อก','มัลติพอยท์มาตรฐานยูโร']].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><p>ข้อมูลจากแคตตาล็อกผู้ผลิต ขนาดบานสูงสุดขึ้นกับแบบและกระจก สอบถามก่อนสั่งได้</p>`}
+ if(cur.sc==='slide')return`<h3>ชุดยูโร: Alumet Pro SMART X</h3>${own}<ul><li>ฝาปิดล็อกบาน SLM001 ช่วยให้บานอยู่ในราง ไม่สั่น และยกออกยาก</li><li>ล้อตลับช่วยให้เลื่อนเบา</li><li>เฟรมล่างมีโพรงรับน้ำและระบายออกด้านนอก</li><li>สักหลาด 2 ฝั่ง ลดลมพัดน้ำย้อนเข้าบ้าน</li><li>รองรับล็อกหลายจุด</li></ul>${std}<p>รหัสสีในหน้านี้มาจากแคตตาล็อกชุด Iconic สีที่มีของชุดบานเลื่อนให้สอบถามก่อนสั่ง</p>`;
+ return`<h3>ชุดยูโร: อลูมิเนียม Alumet</h3>${own}<p>โมเดลของบานชนิดนี้ใช้หน้าตัดตัวอย่าง สอบถามรุ่นและสีที่ใช้ได้จริงก่อนสั่ง</p>`}
 const FRAME=['วงกบ','กรอบที่ยึดกับผนัง รับน้ำหนักบานทั้งหมด'], GLASS=['กระจก','ให้แสงผ่าน กันลมและฝน'];
 const TYPES=[
 {id:'door-single',sys:['finger'],sc:'hinge',eu:['mlock'],kind:'ประตู',name:'บานเปิดเดี่ยว',W:.9,H:2.05,front:'ใน',pct:100,reach:'ประมาณ 0.8 ม.',fit:'ห้องนอน ห้องน้ำ ประตูทางเข้า',
@@ -239,7 +249,7 @@ const TYPES=[
  pro:['ได้ช่องกว้างโดยบานไม่ใหญ่เกินไป','เปิดใช้บานเดียวได้'],con:['กลางบานเป็นจุดที่ลมและน้ำเข้าง่าย','ต้องเว้นพื้นที่หน้าบานทั้งสองข้าง'],
  at:[[0,'กดมือจับที่บานหลัก'],[.08,'บานหลักเปิดก่อน'],[.48,'ปลดกลอนฝังบนและล่างของบานรอง'],[.58,'บานรองเปิดตาม ได้ช่องเต็มความกว้าง']],
  parts:{frame:FRAME,leaf:['กรอบบาน','โครงยึดกระจกและอุปกรณ์'],glass:GLASS,hinge:['บานพับ','แกนหมุนของแต่ละบาน'],handle:['มือจับ','เปิดบานหลัก'],bolt:['กลอนฝัง','ยึดบานรองกับวงกบบนและพื้น']}},
-{id:'door-sliding',sys:['auto','finger'],sc:'slide',eu:['gasket','mlock'],kind:'ประตู',name:'บานเลื่อน',W:2,H:2.05,front:'ใน',pct:50,reach:'ไม่ยื่น',fit:'ระเบียง ห้องแคบ ห้องที่ต้องการวิวกว้าง',
+{id:'door-sliding',sys:['auto','finger'],sc:'slide',eu:['gasket','mlock','cap','roller','felt','drain'],kind:'ประตู',name:'บานเลื่อน',W:2,H:2.05,front:'ใน',pct:50,reach:'ไม่ยื่น',fit:'ระเบียง ห้องแคบ ห้องที่ต้องการวิวกว้าง',
  how:'บานวางบนล้อที่วิ่งในรางล่าง รางบนช่วยประคองไม่ให้บานล้ม',
  pro:['ไม่กินพื้นที่หน้าบาน','ใช้กระจกบานใหญ่ได้'],con:['เปิดได้ครึ่งช่อง','รางสะสมฝุ่น ต้องทำความสะอาด'],
  at:[[0,'ปลดล็อก แล้วดันบานไปด้านข้าง'],[.08,'ล้อหมุนไปตามราง น้ำหนักบานลงที่รางล่าง'],[.94,'บานซ้อนกัน เปิดได้ครึ่งช่อง']],
@@ -269,7 +279,7 @@ const TYPES=[
  pro:['เปิดได้เต็มช่อง รับลมดี','ปิดสนิท'],con:['บานยื่นออกนอกผนัง','เปิดตอนฝนตกไม่ได้'],
  at:[[0,'หมุนมือจับปลดล็อก'],[.1,'บานหมุนออก ปลายแขนค้ำเลื่อนตามขอบล่างของบาน'],[.95,'แขนค้ำยันบานให้ค้างไว้']],
  parts:{frame:FRAME,leaf:['กรอบบาน','โครงยึดกระจก'],glass:GLASS,hinge:['บานพับ','แกนหมุนด้านข้าง'],stay:['แขนค้ำ','ยันบานไม่ให้ลมตี'],handle:['มือจับล็อก','หมุนเพื่อล็อกบานกับวงกบ']}},
-{id:'win-sliding',sc:'slide',eu:['gasket','mlock'],kind:'หน้าต่าง',name:'บานเลื่อน',W:1.6,H:1.1,y0:.9,front:'ใน',pct:50,reach:'ไม่ยื่น',fit:'คอนโด ห้องติดทางเดิน จุดที่ห้ามบานยื่น',
+{id:'win-sliding',sc:'slide',eu:['gasket','mlock','cap','roller','felt','drain'],kind:'หน้าต่าง',name:'บานเลื่อน',W:1.6,H:1.1,y0:.9,front:'ใน',pct:50,reach:'ไม่ยื่น',fit:'คอนโด ห้องติดทางเดิน จุดที่ห้ามบานยื่น',
  how:'ทำงานเหมือนประตูบานเลื่อน บานวิ่งบนล้อในรางล่างแล้วไปซ้อนกับอีกบาน',
  pro:['ไม่กินพื้นที่ทั้งในและนอกห้อง','ติดมุ้งลวดเลื่อนได้ง่าย'],con:['เปิดได้ครึ่งช่อง','ฝนสาดแรงอาจมีน้ำขังในราง'],
  at:[[0,'ปลดล็อก แล้วดันบานไปด้านข้าง'],[.08,'ล้อหมุนไปตามราง'],[.94,'บานซ้อนกัน เปิดได้ครึ่งช่อง']],
@@ -322,9 +332,10 @@ $('glasses').innerHTML=GLASSINFO.map((g,k)=>`<div><svg aria-hidden="true">${k<2?
  <h3>${g[0]}</h3><p>${g[1]}</p><dl><dt>จุดเด่น</dt><dd>${g[2]}</dd><dt>ข้อจำกัด</dt><dd>${g[3]}</dd><dt>เหมาะกับ</dt><dd>${g[4]}</dd></dl></div>`).join('');
 
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let cur=TYPES[0], mat='alu', series='euro', screen='fiber', div='none', glass='clear', sys='hand', near=false, scOn=false, sc=0, back=false, sel={alu:'sahara',wood:'teak',upvc:'white'}, t=0, playing=false, dir=1, hold=0, exOn=false, ex=0, names=false, picked=null, topView=false;
+let cur=TYPES[0], mat='alu', series='euro', screen='fiber', div='none', glass='clear', sys='hand', near=false, scOn=false, sc=0, back=false, sel={alu:'sahara',alumet:'s8820',wood:'teak',upvc:'white'}, t=0, playing=false, dir=1, hold=0, exOn=false, ex=0, names=false, picked=null, topView=false;
 let view=null;  // ส่วน 3 มิติ ใส่ค่าหลังโหลด Three.js สำเร็จ
 
+const useCol=()=>isEuro()?'alumet':useMat();
 const isEuro=()=>useMat()==='alu'&&series==='euro'&&!!cur.eu;
 const useSys=()=>cur.sys?.includes(sys)?sys:'hand';
 const partsOf=()=>{const o=allParts();if(o.glass)o.glass=[o.glass[0],`${o.glass[1]} ตอนนี้เป็นกระจก${GLASSES[glass][0]}`];return o};
@@ -370,10 +381,10 @@ function setNear(v){near=v;if(v){back=true;topView=false}for(const[k,o]of[['near
 $('near').onclick=()=>setNear(!near);
 function syncMat(){const ok=cur.mats||Object.keys(MATS);
   document.querySelectorAll('[data-m]').forEach(b=>{b.disabled=!ok.includes(b.dataset.m);press(b,b.dataset.m===useMat())});
-  const m=useMat(),eu=isEuro(),c=COLORS[m];
+  const m=useMat(),eu=isEuro(),cs=useCol(),c=COLORS[cs];
   $('series').hidden=m!=='alu'||!cur.eu;document.querySelectorAll('[data-s]').forEach(b=>press(b,b.dataset.s===series));
-  $('colors').innerHTML=Object.entries(c).map(([k,v])=>`<button data-c="${k}" aria-label="${v[0]}" title="${v[0]}" aria-pressed="${k===sel[m]}"><i style="background:${v[2]==='grain'?'repeating-linear-gradient(100deg,#a5683a 0 4px,#8a5229 4px 6px,#b87a48 6px 9px)':v[1]};${v[2]==='grain'&&v[1]!=='#ffffff'?`background-blend-mode:multiply;background-color:${v[1]}`:''}"></i></button>`).join('');
-  $('colorname').textContent='สี'+c[sel[m]][0].replace(/^สี/,'');
+  $('colors').innerHTML=Object.entries(c).map(([k,v])=>`<button data-c="${k}" aria-label="${v[0]}" title="${v[0]}" aria-pressed="${k===sel[cs]}"><i style="background:${v[2]==='grain'?'repeating-linear-gradient(100deg,#a5683a 0 4px,#8a5229 4px 6px,#b87a48 6px 9px)':v[1]};${v[2]==='grain'&&v[1]!=='#ffffff'?`background-blend-mode:multiply;background-color:${v[1]}`:''}"></i></button>`).join('');
+  $('colorname').textContent=(eu?'':'สี')+c[sel[cs]][0].replace(/^สี/,'').replace('&amp;','&');
   const n=useScr(),d=useDiv(),menu=(e,ks,name,v,off)=>{e.innerHTML=ks.map(k=>`<option value="${k}">${name(k)}</option>`).join('');e.value=v;e.disabled=off};
   menu($('screen'),!cur.sc?['none']:cur.sc==='pleat'?['none','pleat']:['none','wire','fiber','safe'],k=>SCREENS[k]?.name||'ไม่มีมุ้ง',n,!cur.sc);
   menu($('div'),Object.keys(DIVS).filter(k=>k==='none'||!cur.nodiv&&(k!=='half'||cur.kind==='ประตู')),k=>DIVS[k][0],d,!!cur.nodiv);
@@ -384,7 +395,7 @@ function syncMat(){const ok=cur.mats||Object.keys(MATS);
   $('matnote').textContent=[cur.note||(m==='alu'&&!cur.eu?'ในหน้านี้ชนิดนี้มีเฉพาะชุดธรรมดา':''),cur.scno].filter(Boolean).join(' / ');
   picked=null;$('parts').innerHTML=Object.entries(partsOf()).map(([k,p])=>`<li><button data-part="${k}" aria-pressed="false"><b>${p[0]}</b>${p[1]}</button></li>`).join('');
   const Y=SYSTEMS[q];
-  $('about').innerHTML=(Y.about?`<h3>${Y.name}</h3><ul>${Y.about.map(x=>`<li>${x}</li>`).join('')}</ul><p>${Y.note}${q==='auto'&&cur.id==='door-sliding'?' งานจริงชุดออโต้ส่วนใหญ่ให้บานแขวนกับรางในกล่องมอเตอร์ โมเดลนี้ยังใช้ล้อล่างแบบเดิม':''}</p>`:'')+(gl&&GLASSES[glass][3]?'<h3>กระจกเทมเปอร์</h3><p>แผ่นเทมเปอร์มักมีตราเล็กๆ ที่มุม ในโมเดลขยายตราให้เห็นชัด ต้องวัดขนาดให้แม่นก่อนสั่ง เพราะตัดหรือเจาะหลังอบไม่ได้</p>':'')+(d==='none'?'':`<h3>ซอยลูกฟัก: ${DIVS[d][0]}</h3><p>${DIVS[d][1]}</p><p>โมเดลนี้เป็นแบบซอยจริง คือกระจกแยกแผ่นตามช่อง บางร้านมีแบบติดคิ้วทับกระจกแผ่นเดียว ซึ่งดูคล้ายกันแต่โครงสร้างต่างกัน</p>`)+(m==='alu'&&cur.eu?`<h3>ชุดยูโรต่างจากชุดธรรมดาอย่างไร</h3><ul><li>หน้าตัดใหญ่และลึกกว่า ในโมเดลนี้วงกบลึกราว 4 นิ้ว เทียบกับ 3 นิ้ว</li><li>มียางซีลแนบรอบ จึงปิดได้แน่นกว่า</li><li>ใช้ล็อกหลายจุดกับบานเปิดและบานเลื่อนได้</li><li>ราคามักสูงกว่าชุดธรรมดา</li></ul><p>รายละเอียดต่างกันตามผู้ผลิต และสีบนจออาจต่างจากของจริง ควรขอดูตัวอย่างก่อนสั่ง</p>`:'<p>สีบนจออาจต่างจากของจริง ควรขอดูตัวอย่างก่อนสั่ง</p>')}
+  $('about').innerHTML=(Y.about?`<h3>${Y.name}</h3><ul>${Y.about.map(x=>`<li>${x}</li>`).join('')}</ul><p>${Y.note}${q==='auto'&&cur.id==='door-sliding'?' งานจริงชุดออโต้ส่วนใหญ่ให้บานแขวนกับรางในกล่องมอเตอร์ โมเดลนี้ยังใช้ล้อล่างแบบเดิม':''}</p>`:'')+(gl&&GLASSES[glass][3]?'<h3>กระจกเทมเปอร์</h3><p>แผ่นเทมเปอร์มักมีตราเล็กๆ ที่มุม ในโมเดลขยายตราให้เห็นชัด ต้องวัดขนาดให้แม่นก่อนสั่ง เพราะตัดหรือเจาะหลังอบไม่ได้</p>':'')+(d==='none'?'':`<h3>ซอยลูกฟัก: ${DIVS[d][0]}</h3><p>${DIVS[d][1]}</p><p>โมเดลนี้เป็นแบบซอยจริง คือกระจกแยกแผ่นตามช่อง บางร้านมีแบบติดคิ้วทับกระจกแผ่นเดียว ซึ่งดูคล้ายกันแต่โครงสร้างต่างกัน</p>`)+(eu?euroInfo():'')+'<p>สีบนจออาจต่างจากของจริง ควรขอดูตัวอย่างก่อนสั่ง</p>'}
 const useMat=()=>!cur.mats||cur.mats.includes(mat)?mat:cur.mats[0];
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -392,7 +403,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     if(b.closest('.cmp'))$('stage').scrollIntoView({block:'center',behavior:calm?'auto':'smooth'})}
   else if(b.dataset.m){mat=b.dataset.m;syncMat();view?.build(false)}
   else if(b.dataset.s){series=b.dataset.s;syncMat();view?.build(false)}
-  else if(b.dataset.c){const k=b.dataset.c;sel[useMat()]=k;syncMat();view?.build(false);document.querySelector(`[data-c=${k}]`).focus()}
+  else if(b.dataset.c){const k=b.dataset.c;sel[useCol()]=k;syncMat();view?.build(false);document.querySelector(`[data-c=${k}]`).focus()}
   else if(b.dataset.part)pick(b.dataset.part)});
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TYPES.some(x=>x.id===h))show(h)});
 $('t').addEventListener('input',e=>{setPlay(false);setT(e.target.value/1000)});
@@ -457,7 +468,7 @@ function make3d(THREE,OrbitControls,RoomEnvironment){
   M.stamp=(()=>{const c=document.createElement('canvas');c.width=256;c.height=112;const g=c.getContext('2d');g.strokeStyle=g.fillStyle='#fff';g.lineWidth=5;g.strokeRect(6,6,244,100);g.font='600 40px sans-serif';g.textAlign='center';g.fillText('TEMPERED',128,70);
     const x=new THREE.CanvasTexture(c);x.anisotropy=8;return S(0xffffff,0,.6,{map:x,transparent:true,depthWrite:false,side:THREE.DoubleSide})})();
   const SEE=new Set([M.stamp,M.glass,M.cover,M.wire,M.fiber,M.safe,M.pleat]);
-  const PROF={std:[.04,.05,.078,.028],euro:[.052,.07,.102,.042],wood:[.062,.095,.11,.04],upvc:[.062,.078,.11,.04]}; // หน้ากว้างวงกบ, หน้ากว้างกรอบบาน, ความลึกวงกบ, ความหนาบาน
+  const PROF={std:[.04,.05,.078,.028],euro:[.052,.07,.102,.042],iconicWin:[.0435,.08,.1016,.04],iconicDoor:[.0435,.1,.1016,.04],wood:[.062,.095,.11,.04],upvc:[.062,.078,.11,.04]}; // หน้ากว้างวงกบ, หน้ากว้างกรอบบาน, ความลึกวงกบ, ความหนาบาน
   let FD=.11, D=.04, euro=false;
 
   let root=null, parts=[], update=()=>{}, moveScr=()=>{}, body=BODY.alu, fp=.045, lp=.055, need=true, tw=null, box={W:1,H:2,y0:0};
@@ -523,11 +534,16 @@ function make3d(THREE,OrbitControls,RoomEnvironment){
     sash(root,pw,h,iw/2-pw/2,cy,-zs,{key:'fixed',e:[0,0,-.18],ge:[0,0,-.05],side:-1});
     const s=G(root);sash(s,pw,h,x0,cy,zs);T.mv={g:s,x:x0,y:y+h-lp/2,z:zs+D/2,by:T.H+.09,a:-T.W/2,b:T.W/2,px:-iw/4};T.lk={p:s,x:x0-pw/2+lp/2,y:cy+.2,zo:zs-D/2,zi:zs+D/2};
     const wh=[],ro=part(s,'roller',[0,0,.62],[x0+pw*.32,y-.012,zs]);
-    for(const k of[-.34,.34]){B(ro,.09,.022,.02,x0+pw*k,y+.004,zs,M.dark);const q=G(ro,x0+pw*k,y-.004,zs);C(q,.018,.012,'z',0,0,0,M.steel);B(q,.006,.03,.0135,0,0,0,M.dark);wh.push(q)}
+    if(euro)for(const k of[-.32,.32]){B(ro,.15,.024,.022,x0+pw*k,y+.007,zs,M.steel);for(let i=0;i<4;i++){const q=G(ro,x0+pw*k-.054+i*.036,y-.008,zs);C(q,.014,.012,'z',0,0,0,M.dark);B(q,.005,.024,.0135,0,0,0,M.steel);wh.push(q)}}
+    else for(const k of[-.34,.34]){B(ro,.09,.022,.02,x0+pw*k,y+.004,zs,M.dark);const q=G(ro,x0+pw*k,y-.004,zs);C(q,.018,.012,'z',0,0,0,M.steel);B(q,.006,.03,.0135,0,0,0,M.dark);wh.push(q)}
     const ha=part(s,'handle',[0,0,.5],[x0-pw/2+lp/2,cy,zs+D/2]);B(ha,.026,.2,.008,x0-pw/2+lp/2,cy,zs+D/2+.002,M.dark);
+    if(euro){const ca=part(s,'cap',[.16,0,.75],[x0+pw/2,y+.05,zs]); // ปลายเสาบาน 4 จุด: แผ่นกับสองขาคร่อมราง
+      for(const sx of[1,-1])for(const sy of[1,-1]){const x=x0+sx*(pw/2-.001),e=sy>0?y+h:y;B(ca,.005,.08,.028,x,e-sy*.04,zs,M.dark);for(const q of[1,-1])B(ca,.005,.018,.009,x,e+sy*.009,zs+q*.0095,M.dark);C(ca,.005,.007,'x',x+sx*.001,e-sy*.055,zs,M.steel)}
+      const fe=part(s,'felt',[0,-.03,.35],[x0-pw*.1,y-.006,zs+D/2]);for(const q of[1,-1])B(fe,pw-.02,.014,.004,x0,y-.005,zs+q*(D/2-.004),M.rubber);
+      const dr=part(root,'drain',[0,0,-.55],[-iw*.3,T.y0+.014,-FD/2]);for(const k of[-.3,0,.3])B(dr,.05,.008,.004,iw*k,T.y0+.014,-FD/2-.001,M.dark)}
     const lk=mlock(s,x0-pw/2,cy,h,zs,[-.14,0,.5]);
     foot(rect(-T.W/2,T.W/2,-FD/2,FD/2));
-    return t=>{lk(E(0,.05,t));const d=run*E(.05,1,t);s.position.x=d;wh.forEach(q=>q.rotation.z=-d/.018)}}
+    return t=>{lk(E(0,.05,t));const d=run*E(.05,1,t);s.position.x=d;wh.forEach(q=>q.rotation.z=-d/(euro?.014:.018))}}
 
   function pair(T,z,o){ // บานคู่เปิดเข้าหาผู้ชม
     const iw=T.W-2*fp,w=iw/2-.002,b=o.b,h=T.H-fp-b-.008,y=T.y0+b+.004,cy=y+h/2;
@@ -716,7 +732,7 @@ function make3d(THREE,OrbitControls,RoomEnvironment){
   function clear(){if(!root)return;scene.remove(root);root.traverse(o=>{o.geometry?.dispose();if(o.material?.isMeshBasicMaterial||o.material?.isLineBasicMaterial){o.material.map?.dispose();o.material.dispose()}})}
   function build(recenter){
     clear();parts=[];root=new THREE.Group();scene.add(root);const T={y0:0,...cur};box=T;
-    const m=useMat(),col=COLORS[m][sel[m]];euro=isEuro();body=BODY[m];[fp,lp,FD,D]=PROF[m==='alu'?(euro?'euro':'std'):m];
+    const m=useMat(),col=COLORS[useCol()][sel[useCol()]];euro=isEuro();body=BODY[m];[fp,lp,FD,D]=PROF[m==='alu'?(euro?(ICONIC.includes(T.id)?(T.kind==='ประตู'?'iconicDoor':'iconicWin'):'euro'):'std'):m];
     dye(body,col);dye(M.slat,col);M.cover.color.set(col[1]);M.glass.color.set(GLASSES[glass][1]);M.glass.opacity=GLASSES[glass][2];
     M.wall.color.set(css('--wall'));for(const k of['hi','hiGlass'])M[k].color.set(css('--hl'));
     const wt=.14,ww=T.W+(T.wall||(T.kind==='ประตู'?1.1:1.2)),wh=T.id==='door-shutter'?2.95:2.6; // ผนังรอบช่อง

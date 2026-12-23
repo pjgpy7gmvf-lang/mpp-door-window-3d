@@ -28,11 +28,11 @@ const {chromium}=require('playwright'),path=require('path'),assert=require('asse
     assert(await p.isHidden('#near'));await p.selectOption('#sys','finger');assert.equal(await p.inputValue('#screen'),'none');assert.equal(await p.getAttribute('#near','aria-pressed'),'true');
     await p.$eval('#t',e=>{e.value=80;e.dispatchEvent(new Event('input'))});assert.match(await p.textContent('#step'),/ลายนิ้วมือ/);await p.click('#near');assert.equal(await p.inputValue('#glass'),'clear','ล่างทึบยังมีกระจกบน');await p.selectOption('#div','none');assert.equal(await p.inputValue('#glass'),'none','บานทึบไม่มีกระจก');
     await p.click('#list [data-id=door-sliding]');await p.selectOption('#sys','auto');await p.selectOption('#glass','ttea');assert.match(await p.textContent('#parts'),/เทมเปอร์ชา/);assert(await p.isHidden('#near'));
-    await p.click('#list [data-id=win-fixed]');assert(await p.isHidden('#sysbox'),'หน้าต่างไม่มีระบบเปิด');
+    await p.click('#list [data-id=win-fixed]');await p.waitForSelector('#list [data-id=win-fixed][aria-current=true]');assert(await p.isHidden('#sysbox'),'หน้าต่างไม่มีระบบเปิด');
     await p.close()}
 
   async function combos(ids){ // ทุกชนิด ทุกวัสดุ สี ชุด และมุ้ง: ป้ายครบ พิกัดไม่เพี้ยน
-    const p=await open(700,420);await p.click('#names');let n=0;
+    const p=await open(700,240);await p.click('#names');let n=0;
     for(const id of ids)n+=await p.evaluate(async id=>{
       const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
       const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
@@ -48,6 +48,7 @@ const {chromium}=require('playwright'),path=require('path'),assert=require('asse
       for(const m of keys('[data-m]','m')){$(`[data-m=${m}]`).click();
         for(const c of keys('[data-c]','c')){$(`[data-c=${c}]`).click();ok($(`[data-c=${c}]`).getAttribute('aria-pressed')==='true','สี '+c);await check(m+' '+c)}}
       $('[data-m=alu]').click();
+      if(!$('#series').hidden){$('[data-s=std]').click();for(const c of keys('[data-c]','c')){$(`[data-c=${c}]`).click();await check('ชุดธรรมดา '+c)}$('[data-s=euro]').click();ok(keys('[data-c]','c').length===12&&/Alumet/.test($('#about').textContent),'ชุด Alumet')}
       const ss=keys('[data-s]','s'),menu=q=>[...$(q).options].map(o=>o.value),choose=(q,v)=>{$(q).value=v;$(q).dispatchEvent(new Event('change'))},ns=menu('#screen'),ds=menu('#div');
       for(const s of ss.length?ss:[0])for(const k of ns){
         if(s)$(`[data-s=${s}]`).click();choose('#screen',k);if(!$('#sopen').hidden)$('#sopen').click();await check(s+' '+k)}
@@ -64,7 +65,7 @@ const {chromium}=require('playwright'),path=require('path'),assert=require('asse
     await p.close();return n}
 
   const p=await open(),ids=await p.$$eval('#list [data-id]',x=>x.map(e=>e.dataset.id));await p.close();assert.equal(ids.length,14);
-  const [,...n]=await Promise.all([basics(),...[0,1,2,3].map(k=>combos(ids.filter((_,i)=>i%4===k)))]);
+  const [,...n]=await Promise.all([basics(),...[0,1,2,3].map(async()=>{let n=0,id;while(id=ids.shift())n+=await combos([id]);return n})]);
   assert.deepEqual(errs,[]);
   console.log(`ผ่านทั้ง 14 ชนิด ${n.reduce((a,b)=>a+b)} แบบ ใน ${Math.round((Date.now()-t0)/1000)} วินาที`);await b.close();
 })().catch(e=>{console.error(e);process.exit(1)});
