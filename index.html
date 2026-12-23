@@ -165,12 +165,12 @@ nav>a{padding:6px 16px 0}
 <script type="module">
 {
 /* ---------- แบรนด์ของร้าน: ใส่ตรงนี้ที่เดียว ช่องที่ว่างจะไม่แสดง ---------- */
-const BRAND={name:'MPP Aluminium',phone:'',line:'',page:''}; // page = ลิงก์เต็ม เช่น https://www.facebook.com/...
+const BRAND={name:'MPP Aluminium',phone:'093-320-2678',line:'0933202678',page:''}; // line = ไอดีส่วนตัว หรือ @ไอดีร้าน, page = ลิงก์เต็ม เช่น https://www.facebook.com/...
 
 const $=i=>document.getElementById(i);
 {const link=(t,h)=>{const li=document.createElement('li'),a=document.createElement('a');li.append(t+' ');a.textContent=h[0];a.href=h[1];li.append(a);$('clist').append(li)};
  if(BRAND.phone)link('โทร',[BRAND.phone,'tel:'+BRAND.phone.replace(/[^+\d]/g,'')]);
- if(BRAND.line)link('LINE',[BRAND.line,'https://line.me/R/ti/p/'+encodeURIComponent(BRAND.line)]);
+ if(BRAND.line)link('LINE',[BRAND.line,'https://line.me/'+(BRAND.line[0]==='@'?'R/ti/p/':'ti/p/~')+encodeURIComponent(BRAND.line)]);
  if(/^https?:/.test(BRAND.page))link('เพจ',[BRAND.page.replace(/^https?:\/\/(www\.)?/,''),BRAND.page]);
  $('cname').textContent='ติดต่อ '+BRAND.name;$('contact').hidden=!$('clist').children.length}
 const PI=Math.PI, cos=Math.cos, sin=Math.sin;
