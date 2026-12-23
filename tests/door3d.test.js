@@ -13,7 +13,7 @@ const {chromium}=require('playwright'),path=require('path'),assert=require('asse
 
   async function basics(){ // เล่น หยุด แตะโมเดล เปิดมุ้ง ด้วยการคลิกจริง
     const p=await open(),a=await T(p);await p.waitForTimeout(900);assert(await T(p)!==a,'เล่นอัตโนมัติแล้วแถบต้องขยับ');
-    assert.deepEqual(await p.$$eval('#contact a',a=>a.map(x=>x.href)),['tel:0933202678','https://line.me/ti/p/~0933202678'],'ช่องทางติดต่อ');
+    for(const q of['#contact a','#quick a'])assert.deepEqual(await p.$$eval(q,a=>a.map(x=>x.href)),['tel:0933202678','https://line.me/ti/p/~0933202678'],'ช่องทางติดต่อ '+q);
     await p.click('#play');const c=await T(p);await p.waitForTimeout(300);assert.equal(await T(p),c,'กดหยุดแล้วต้องนิ่ง');
     await p.selectOption('#screen','safe');await p.selectOption('#div','half');assert.match(await p.textContent('#parts'),/ลูกฟักทึบ/);await p.click('#sopen');assert.equal(await p.textContent('#sopen'),'ปิดมุ้ง');
     await p.click('#back');await p.click('#explode');await p.click('[data-m=wood]');assert(await p.isHidden('#series'),'ไม้ไม่มีชุดยูโร');await p.click('[data-c=dark]');
